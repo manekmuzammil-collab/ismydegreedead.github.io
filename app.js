@@ -1,6 +1,6 @@
 import{gate,isOpen,resume,LOCK}from'./gate.js?v=20';import{MAJORS,ALL}from'./data.js?v=20';import{makeStage,shot}from'./scene.js';
 const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
-const slug=n=>n.toLowerCase().replace(/'/g,'').replace(/[^a-z]+/g,'-'),usd=n=>'$'+n.toLocaleString('en-US');
+const slug=n=>n.toLowerCase().replace(/'/g,'').replace(/[^a-z]+/g,'-'),usd=n=>'₹'+Math.round(n*93.77).toLocaleString('en-IN');
 const LEVEL=[[35,'DEAD'],[25,'DYING'],[15,'SICK'],[8,'ALIVE'],[0,'VERY ALIVE']],level=a=>LEVEL.find(l=>a>=l[0])[1];
 const SAY={DEAD:'Goodbye, dream job.',DYING:'Help! I am on fire!',SICK:'I need a doctor.',ALIVE:'Just a little hot.','VERY ALIVE':'I told you, mom!'};
 const box=$('#stage');let world,cur,mas=false;MAJORS.forEach((m,i)=>m.i=i);
@@ -77,12 +77,13 @@ function tell(m){const lv=level(m.ai),J=m.jobs,hot=J[0],cool=J[4],P=peers(m),n=P
   $('#jobP').textContent=m.proxy?`Rough comparison only: ${m.n} is matched to ${m.proxy}, using U.S. job-task data. This is not an India-specific estimate. ${m.ai}% is the average across the five comparison jobs.`:`The bar shows how many of the tasks already use AI. ${m.ai}% is the average of these five.`;
   $('#jobs').innerHTML=J.map(([j,p])=>`<li><span>${j}</span><b>${p}%</b><i class="${p<15?'ok':p<35?'mid':''}"><u style="width:${p}%"></u></i></li>`).join('');
   if(!m.mp)$('#payP').textContent=!m.w1?`There are no pay numbers for ${m.n} in our source, so we do not guess.`:m.b?`There are no separate numbers for ${m.n}. These are for the closest group: ${m.b}. `:'';
-  if(!m.mp&&m.w1)$('#payP').textContent+='US graduates, 2024 numbers. The two job numbers are for age 22 to 27.'+(m.p&&m.p[0]!=='b'?" Pay is for people who stopped at a bachelor's degree. With a higher degree it can be very different.":'');
+  if(!m.mp&&m.w1)$('#payP').textContent+='US graduates, 2024 numbers, shown in INR using a fixed ₹93.77 per US dollar conversion. The two job numbers are for age 22 to 27.'+(m.p&&m.p[0]!=='b'?" Pay is for people who stopped at a bachelor's degree. With a higher degree it can be very different.":'');
+  $('#indiaPay').innerHTML='<div><h3>All occupations · India</h3><b>₹22,699</b><p>average per month for regular wage or salaried workers, ages 15 and above</p><small>PLFS 2025 · rural and urban India</small></div>';
   const money=(a,b)=>a===b?'Same as a typical degree':`${usd(Math.abs(a-b))} ${a>b?'more':'less'} than a typical degree`,tile=(t,v,a,b,s,good)=>{const x=Math.max(a,b)*1.02;return`<div><h3>${t}</h3><b>${v(a)}</b><p class="${good===null?'':good?'up':'down'}">${s}</p><i><u style="width:${a/x*100}%"></u></i><small>${m.b?'This group':'This degree'}</small><i class="all"><u style="width:${b/x*100}%"></u></i><small>All degrees: ${v(b)}</small></div>`};
   const pc=v=>v.toFixed(1)+'%',rate=(a,b)=>{const x=a.toFixed(1),y=b.toFixed(1);return x===y?'Same as a typical degree':a<b?'Better than a typical degree':'Worse than a typical degree'},good=(a,b)=>a===b?null:a>b;
   $('#pay').hidden=!m.w1;$('#pay').innerHTML=m.w1?tile('Pay at age 22 to 27',usd,m.w1,ALL[2],money(m.w1,ALL[2]),good(m.w1,ALL[2]))+tile('Pay at age 35 to 45',usd,m.w2,ALL[3],money(m.w2,ALL[3]),good(m.w2,ALL[3]))+tile('No job, looking for one',pc,m.un,ALL[0],rate(m.un,ALL[0]),good(ALL[0].toFixed(1)*1,m.un.toFixed(1)*1))+tile('Work in a job that needs no degree',pc,m.ue,ALL[1],rate(m.ue,ALL[1]),good(ALL[1].toFixed(1)*1,m.ue.toFixed(1)*1)):'';
   if(m.mp){const[a,b,w]=m.mp,top=Math.max(a,b)*1.02,d=a-b,t=(h,v,p,c)=>`<div><h3>${h}</h3><b>${usd(v)}</b><p class="${c}">${p}</p><i class="${c?'':'all'}"><u style="width:${v/top*100}%"></u></i></div>`;$('#pay').hidden=false;
-    $('#payP').textContent=`US graduates who got federal student aid. Middle pay four years after they finished.${w?` There are no separate numbers for this master's. These are for the closest group: ${w}.`:''} ${b?d>0?"The gap is not only from the degree. Some people had already worked for years before their master's.":'':"Our source has no bachelor's number for this field."}`;
+    $('#payP').textContent=`US graduates who got federal student aid. Middle pay four years after they finished, shown in INR using a fixed ₹93.77 per US dollar conversion.${w?` There are no separate numbers for this master's. These are for the closest group: ${w}.`:''} ${b?d>0?"The gap is not only from the degree. Some people had already worked for years before their master's.":'':"Our source has no bachelor's number for this field."}`;
     $('#pay').innerHTML=t("After a master's",a,b?`${usd(Math.abs(d))} a year ${d<0?'less':'more'} than a bachelor's`:'Four years after finishing',!b?'':d<0?'down':'up')+(b?t("After a bachelor's",b,'The same field','') :'')}
   const f=[less>=more?[less,`of the other ${n-1} ${deg} lead to jobs that use less AI.`]:[more,`of the other ${n-1} ${deg} lead to jobs that use more AI.`]];
   if(m.mp&&!m.mp[2]&&m.mp[1]&&m.mp[0]>m.mp[1])f.push(['+'+Math.round((m.mp[0]/m.mp[1]-1)*100)+'%',"is how much more people earn after this master's than after a bachelor's in the same field."]);
@@ -97,11 +98,11 @@ addEventListener('scroll',()=>document.body.classList.toggle('down',scrollY>40),
 const REAL=MAJORS.filter(m=>m.w1&&!m.b),sheet=$('#sheet');
 const LIST={safe:['Safest degrees','People use AI the least in these jobs.',()=>[...BASE].filter(m=>!m.proxy).sort((a,b)=>a.ai-b.ai).slice(0,20),m=>m.ai+'%',m=>'People: '+low(m.h)],
  risk:['Most at risk','People already use AI the most in these jobs.',()=>[...BASE].filter(m=>!m.proxy).sort((a,b)=>b.ai-a.ai).slice(0,20),m=>m.ai+'%',m=>'AI: '+low(m.y)],
- study:['What to study in 2027','',()=>REAL.filter(m=>m.ai<=20&&m.w1>ALL[2]&&m.un<=ALL[0]&&m.ue<ALL[1]).sort((a,b)=>b.w1-a.w1),m=>usd(m.w1/1000)+'K',m=>`AI ${m.ai}%, no job ${m.un.toFixed(1)}%`]};
+ study:['What to study in 2027','',()=>REAL.filter(m=>m.ai<=20&&m.w1>ALL[2]&&m.un<=ALL[0]&&m.ue<ALL[1]).sort((a,b)=>b.w1-a.w1),m=>usd(m.w1),m=>`AI ${m.ai}%, no job ${m.un.toFixed(1)}%`]};
 // the same three lists for master's degrees
 const GOOD=m=>m.ai<=20&&m.mp&&!m.mp[2]&&m.mp[1]&&m.mp[0]>=m.mp[1]*1.2,MLIST={safe:["Safest master's degrees",...LIST.safe.slice(1,2),()=>[...MAST].sort((a,b)=>a.ai-b.ai).slice(0,20),...LIST.safe.slice(3)],
  risk:["Most at risk master's degrees",...LIST.risk.slice(1,2),()=>[...MAST].sort((a,b)=>b.ai-a.ai).slice(0,20),...LIST.risk.slice(3)],
- study:["What master's to study in 2027","AI is used for 20% of the tasks or less. People earn at least 20% more than after a bachelor's in the same field.",()=>MAST.filter(GOOD).sort((a,b)=>b.mp[0]-a.mp[0]),m=>'$'+Math.round(m.mp[0]/1000)+'K',m=>`AI ${m.ai}%, ${usd(m.mp[0]-m.mp[1])} more than a bachelor's`]};
+ study:["What master's to study in 2027","AI is used for 20% of the tasks or less. People earn at least 20% more than after a bachelor's in the same field.",()=>MAST.filter(GOOD).sort((a,b)=>b.mp[0]-a.mp[0]),m=>usd(m.mp[0]),m=>`AI ${m.ai}%, ${usd(m.mp[0]-m.mp[1])} more than a bachelor's`]};
 // open to everyone: the lists on top and a result opened from a friend's link. The search needs the post link and a follow (gate.js)
 // to lock a list again, put its name in SHUT: 'safe', 'risk' or 'study'
 const SHUT=[],locks=()=>{for(const b of document.querySelectorAll('[data-l]')){b.querySelector('.lk')?.remove();if(SHUT.includes(b.dataset.l)&&!isOpen())b.insertAdjacentHTML('beforeend',LOCK)}};locks();
