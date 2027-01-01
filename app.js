@@ -15,7 +15,7 @@ function fit(){if(!world)return;const r=box.getBoundingClientRect(),w=r.width,h=
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(fit,120)});
 function burn(m){const st=$('#stamp'),say=$('#say'),lv=level(m.ai);st.className=say.className='';st.textContent=lv;say.textContent=SAY[lv];const show=p=>$('#num').textContent=Math.round(p*100)+'%',end=()=>{show(m.ai/100);if(cur===m){st.className='on'+(m.ai<15?' safe':'');say.className='on';tease(m)}};
   setTimeout(()=>tease(m),5000);if(!world)return end();show(0);world.hero(m.i,m.g,m.ai/100,{count:show,end});fit()}
-function open(m,push=true){if(push&&!isOpen())return ask(m);who&&touch(null);sheet.open&&sheet.close();cur=m;document.body.classList.add('res');$('#res').hidden=false;$('#q').value='';shut();
+function open(m,push=true){who&&touch(null);sheet.open&&sheet.close();cur=m;document.body.classList.add('res');$('#res').hidden=false;$('#q').value='';shut();
   $('#cap').textContent=cap(m);
   if(push)history.pushState(0,'','#'+slug(m.n));tell(m);document.title=`${m.n}: ${level(m.ai).toLowerCase()} | Is my degree dead?`;
   scrollTo({top:0,behavior:'instant'});burn(m)}
