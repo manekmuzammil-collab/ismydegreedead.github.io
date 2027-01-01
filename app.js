@@ -1,12 +1,12 @@
-import{gate,isOpen,resume,LOCK}from'./gate.js?v=19';import{MAJORS,ALL}from'./data.js?v=19';import{makeStage,shot}from'./scene.js';
+import{gate,isOpen,resume,LOCK}from'./gate.js?v=20';import{MAJORS,ALL}from'./data.js?v=20';import{makeStage,shot}from'./scene.js';
 const $=s=>document.querySelector(s),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const slug=n=>n.toLowerCase().replace(/'/g,'').replace(/[^a-z]+/g,'-'),usd=n=>'$'+n.toLocaleString('en-US');
 const LEVEL=[[35,'DEAD'],[25,'DYING'],[15,'SICK'],[8,'ALIVE'],[0,'VERY ALIVE']],level=a=>LEVEL.find(l=>a>=l[0])[1];
 const SAY={DEAD:'Goodbye, dream job.',DYING:'Help! I am on fire!',SICK:'I need a doctor.',ALIVE:'Just a little hot.','VERY ALIVE':'I told you, mom!'};
 const box=$('#stage');let world,cur,mas=false;MAJORS.forEach((m,i)=>m.i=i);
 // ms = master's degrees from src/masters.txt; MAST adds the older entries that are master's degrees too (Counseling, Library Science...)
-const BASE=MAJORS.filter(m=>!m.ms),MAST=MAJORS.filter(m=>m.ms||(m.p&&m.p[0]==='m')),peers=m=>m.ms?MAST:BASE,an=m=>m.ms?(m.n==='MBA'?'an ':'a ')+m.n:m.n;
-const cap=m=>m.ms?`of the tasks in jobs after ${an(m)} already use AI`:`of the tasks in ${m.n} jobs already use AI`;
+const BASE=MAJORS.filter(m=>!m.ms),MAST=MAJORS.filter(m=>m.ms||(m.p&&m.p[0]==='m')),peers=m=>m.ms?MAST:m.proxy?BASE.filter(x=>!x.proxy):BASE,an=m=>m.ms?(m.n==='MBA'?'an ':'a ')+m.n:m.n;
+const cap=m=>m.proxy?'AI use in similar U.S. jobs (rough comparison)':m.ms?`of the tasks in jobs after ${an(m)} already use AI`:`of the tasks in ${m.n} jobs already use AI`;
 try{world=makeStage($('#world'),still)}catch(e){document.body.classList.add('flat')}
 function fit(){if(!world)return;const r=box.getBoundingClientRect(),w=r.width,h=r.height;world.size(w,h);
   if(cur){const t=$('#toy').getBoundingClientRect(),s=Math.min(t.height/60,t.width/66);world.place(t.left-r.left+t.width*.6,t.top-r.top+t.height*.93,s)}
@@ -44,7 +44,7 @@ list.onpointerdown=e=>{const l=e.target.closest('[data-i]');if(l){e.preventDefau
 $('#f').onsubmit=e=>{e.preventDefault();hits=find(q.value);if(hits.length)open(hits[sel]||hits[0]);else{q.focus();draw()}};
 const mark=new Image();mark.src='logo.svg';
 const by=n=>MAJORS.find(m=>m.n===n);
-const CHIPS=[['Computer Science','Nursing','Psychology','Finance','Marketing','Biology','English'],['MBA','Computer Science','Nursing','Education','Social Work','Psychology']];
+const CHIPS=[['Bachelor of Commerce','Bachelor of Business Administration','B.Tech Computer Science and Engineering','Chartered Accountant','Bachelor of Medicine, Bachelor of Surgery','Computer Science','Nursing'],['MBA','Computer Science','Nursing','Education','Social Work','Psychology']];
 // the switch over the search: all degrees or only master's (also opens from the link #masters)
 function mode(on){mas=on;$('h1').firstChild.textContent=on?'Is my master\u2019s ':'Is my degree ';q.placeholder=on?'your master\u2019s':'your degree';for(const b of document.querySelectorAll('#kind button'))b.setAttribute('aria-pressed',String((b.dataset.k==='m')===on));
   $('.chips').innerHTML=CHIPS[+on].map(n=>`<button data-m="${on&&n!=='MBA'?"Master's in "+n:n}">${n}</button>`).join('')}
@@ -66,7 +66,7 @@ const WHY={DEAD:'AI is already deep in these jobs.',DYING:'People already use AI
 function tease(m){if(cur!==m||$('#more').className)return;$('#whyH').textContent=`Why ${m.ai}%?`;$('#more').className='pop'}
 const LV={b:["a bachelor's degree in this field","bachelor's degrees",2015035],m:["a master's degree in this field","master's degrees",880249],d:['this degree',"degrees at the doctor's level",203884]},
 NOP={'App Development':'Our source does not count App Development apart from other computer degrees.',Psychiatry:'Psychiatrists finish medical school first, so our source counts them together with other doctors.'};
-function people(m){if(!m.p)return`<p>${NOP[m.n]||'Most people learn this in a short course or at work. Our source counts only college degrees.'}</p>`;const[k,n,w]=m.p,[a,b,all]=LV[k],f=Math.round(w/n*100),c=x=>x.toLocaleString('en-US');
+function people(m){if(m.proxy)return'<p>We do not have India-specific study counts for this option.</p>';if(!m.p)return`<p>${NOP[m.n]||'Most people learn this in a short course or at work. Our source counts only college degrees.'}</p>`;const[k,n,w]=m.p,[a,b,all]=LV[k],f=Math.round(w/n*100),c=x=>x.toLocaleString('en-US');
   return`<b>${c(n)}</b><p>people in the US finished ${a} in one school year, 2021 to 2022. That is 1 of every ${c(Math.round(all/n))} ${b}.</p><div class="mf"><u style="width:${f}%"></u></div><div class="mfl"><span>${f}% women</span><span>${100-f}% men</span></div>`}
 function tell(m){const lv=level(m.ai),J=m.jobs,hot=J[0],cool=J[4],P=peers(m),n=P.length,less=P.filter(x=>x.ai<m.ai).length,more=P.filter(x=>x.ai>m.ai).length,deg=m.ms?"master's degrees":'degrees';
   $('#more').hidden=false;$('#more').className='';$('#whyH').textContent='Why?';
@@ -74,7 +74,7 @@ function tell(m){const lv=level(m.ai),J=m.jobs,hot=J[0],cool=J[4],P=peers(m),n=P
   if(world)document.querySelectorAll('.two canvas').forEach((c,k)=>{const g=c.getContext('2d');g.clearRect(0,0,360,360);g.drawImage(shot(360,m.i,m.g,k?0:.62),0,0)});
   $('#tips ul').innerHTML=[['Get good at',m.t[0]],['Aim for',hot[1]<15?'Any of the five jobs below. People use AI very little in all of them.':`${cool[0]}. ${cool[1]?`AI is used for ${cool[1]}% of the tasks`:'AI is almost not used'} there, the least of the five jobs below.`],['Try this week',m.t[1]]].map(x=>`<li><h3>${x[0]}</h3><p>${x[1]}</p></li>`).join('');
   $('#ppl').innerHTML=people(m);
-  $('#jobP').textContent=`The bar shows how many of the tasks already use AI. ${m.ai}% is the average of these five.`;
+  $('#jobP').textContent=m.proxy?`Rough comparison only: ${m.n} is matched to ${m.proxy}, using U.S. job-task data. This is not an India-specific estimate. ${m.ai}% is the average across the five comparison jobs.`:`The bar shows how many of the tasks already use AI. ${m.ai}% is the average of these five.`;
   $('#jobs').innerHTML=J.map(([j,p])=>`<li><span>${j}</span><b>${p}%</b><i class="${p<15?'ok':p<35?'mid':''}"><u style="width:${p}%"></u></i></li>`).join('');
   if(!m.mp)$('#payP').textContent=!m.w1?`There are no pay numbers for ${m.n} in our source, so we do not guess.`:m.b?`There are no separate numbers for ${m.n}. These are for the closest group: ${m.b}. `:'';
   if(!m.mp&&m.w1)$('#payP').textContent+='US graduates, 2024 numbers. The two job numbers are for age 22 to 27.'+(m.p&&m.p[0]!=='b'?" Pay is for people who stopped at a bachelor's degree. With a higher degree it can be very different.":'');
@@ -95,8 +95,8 @@ $('#go').onclick=e=>{e.preventDefault();$('#why').scrollIntoView();$('#why').foc
 addEventListener('scroll',()=>document.body.classList.toggle('down',scrollY>40),{passive:true});
 // top lists
 const REAL=MAJORS.filter(m=>m.w1&&!m.b),sheet=$('#sheet');
-const LIST={safe:['Safest degrees','People use AI the least in these jobs.',()=>[...BASE].sort((a,b)=>a.ai-b.ai).slice(0,20),m=>m.ai+'%',m=>'People: '+low(m.h)],
- risk:['Most at risk','People already use AI the most in these jobs.',()=>[...BASE].sort((a,b)=>b.ai-a.ai).slice(0,20),m=>m.ai+'%',m=>'AI: '+low(m.y)],
+const LIST={safe:['Safest degrees','People use AI the least in these jobs.',()=>[...BASE].filter(m=>!m.proxy).sort((a,b)=>a.ai-b.ai).slice(0,20),m=>m.ai+'%',m=>'People: '+low(m.h)],
+ risk:['Most at risk','People already use AI the most in these jobs.',()=>[...BASE].filter(m=>!m.proxy).sort((a,b)=>b.ai-a.ai).slice(0,20),m=>m.ai+'%',m=>'AI: '+low(m.y)],
  study:['What to study in 2027','',()=>REAL.filter(m=>m.ai<=20&&m.w1>ALL[2]&&m.un<=ALL[0]&&m.ue<ALL[1]).sort((a,b)=>b.w1-a.w1),m=>usd(m.w1/1000)+'K',m=>`AI ${m.ai}%, no job ${m.un.toFixed(1)}%`]};
 // the same three lists for master's degrees
 const GOOD=m=>m.ai<=20&&m.mp&&!m.mp[2]&&m.mp[1]&&m.mp[0]>=m.mp[1]*1.2,MLIST={safe:["Safest master's degrees",...LIST.safe.slice(1,2),()=>[...MAST].sort((a,b)=>a.ai-b.ai).slice(0,20),...LIST.safe.slice(3)],
@@ -123,3 +123,4 @@ const seen=new IntersectionObserver(es=>{for(const e of es)if(e.isIntersecting){
 function route(){const h=location.hash.slice(1),m=MAJORS.find(x=>slug(x.n)===h);if(m)return open(m,false);if(mas!==(h==='masters')){mode(!mas);fit()}if(cur)reset(false)}
 addEventListener('popstate',route);
 Promise.race([Promise.all(['40px "Lilita One"','800 20px Nunito'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,2500))]).catch(()=>{}).then(()=>{fit();route();const n=resume(),m=n&&!cur&&by(n);locks();if(m)open(m)});
+
